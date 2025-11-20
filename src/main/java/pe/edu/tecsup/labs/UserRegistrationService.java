@@ -2,97 +2,116 @@ package pe.edu.tecsup.labs;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
- * Servicio de registro de usuarios con varios problemas de calidad
- * intencionales para el laboratorio.
+ * Servicio para registrar usuarios con validaciones adecuadas
+ * y buenas prácticas de desarrollo.
  */
 public class UserRegistrationService {
 
-    // Mala práctica: campo público y mutable
-    public String lastErrorMessage = "";
+    private static final Logger LOGGER = Logger.getLogger(UserRegistrationService.class.getName());
 
-    // Mala práctica: lista sin genéricos
-    private List users = new ArrayList();
+    // Lista de usuarios registrados (se guarda un objeto User en un sistema real)
+    private final List<String> registeredUsers = new ArrayList<>();
 
-    // Mala práctica: número mágico
     private static final int MIN_PASSWORD_LENGTH = 8;
 
-    // Constructor con lógica innecesaria
-    public UserRegistrationService() {
-        // Comentario engañoso: aquí no se valida nada aún
-        System.out.println("Constructor llamado");
-        if (users == null) { // Esta condición nunca se cumple
-            users = new ArrayList();
-        }
+    // Último mensaje de error (mejor privado, expuesto con getter)
+    private String lastErrorMessage = "";
+
+    public String getLastErrorMessage() {
+        return lastErrorMessage;
     }
 
     /**
      * Registra un nuevo usuario.
-     * Retorna true si se registra, false en caso contrario.
+     * @return true si se registra correctamente, false en caso contrario.
      */
     public boolean registerUser(String username, String password, String email) {
-        // Posible NullPointerException: no se valida si username es null
-        if (username.trim().isEmpty()) {
-            lastErrorMessage = "El nombre de usuario está vacío.";
+
+        if (!validateUsername(username)) return false;
+        if (!validatePassword(password)) return false;
+        if (!validateEmail(email)) return false;
+
+        try {
+            saveUser(username, password, email);
+        } catch (Exception e) {
+            LOGGER.log(Level.SEVERE, "Error al guardar usuario: " + username, e);
+            lastErrorMessage = "No se pudo guardar el usuario. Intente nuevamente.";
             return false;
         }
 
-        // Código duplicado: validación de longitud escrita dos veces
+        System.out.println("Usuario registrado correctamente: " + username);
+        return true;
+    }
+
+    // ---------------- VALIDACIONES -----------------
+
+    private boolean validateUsername(String username) {
+        if (username == null || username.trim().isEmpty()) {
+            lastErrorMessage = "El nombre de usuario está vacío o es inválido.";
+            return false;
+        }
+
+        if (registeredUsers.contains(username)) {
+            lastErrorMessage = "El usuario ya está registrado.";
+            return false;
+        }
+
+        return true;
+    }
+
+    private boolean validatePassword(String password) {
         if (password == null) {
-            lastErrorMessage = "La contraseña es null.";
+            lastErrorMessage = "La contraseña no puede ser null.";
             return false;
         }
 
         if (password.length() < MIN_PASSWORD_LENGTH) {
-            lastErrorMessage = "La contraseña es muy corta.";
+            lastErrorMessage = "La contraseña debe tener al menos " + MIN_PASSWORD_LENGTH + " caracteres.";
             return false;
         }
 
-        if (password.length() < MIN_PASSWORD_LENGTH) { // Duplicado intencional
-            System.out.println("Advertencia: contraseña corta.");
-        }
-
-        // Mala lógica: condición incorrecta para validar email
-        if (!email.contains("@") && !email.contains(".")) {
-            lastErrorMessage = "El correo electrónico no parece válido.";
-            // En realidad, debería ser una condición más estricta
-        }
-
-        // Manejo de excepciones deficiente
-        try {
-            // Simulación de acceso a base de datos
-            saveUser(username, password, email);
-        } catch (Exception e) {
-            // Mala práctica: capturar Exception general y no registrar nada
-            lastErrorMessage = "Error desconocido al guardar el usuario.";
-            return false;
-        }
-
-        // Usuarios duplicados no se validan
-        System.out.println("Usuario registrado: " + username);
         return true;
     }
 
-    private void saveUser(String username, String password, String email) throws Exception {
-        // Simula guardar el usuario en una lista
-        users.add(username); // Mala práctica: solo se guarda el nombre
-        if (username.equals("error")) {
-            // Excepción artificial para que las herramientas lo detecten
-            throw new Exception("Nombre de usuario no permitido.");
+    private boolean validateEmail(String email) {
+        if (email == null || email.trim().isEmpty()) {
+            lastErrorMessage = "El email no puede estar vacío.";
+            return false;
         }
+
+        // Valida presencia de @ y .
+        if (!email.contains("@") || !email.contains(".")) {
+            lastErrorMessage = "El formato del correo electrónico es inválido.";
+            return false;
+        }
+
+        return true;
     }
 
-    // Método con nombre poco claro y sin comentarios
-    public int x(String s) {
-        if (s == null) {
+    // ---------------- GUARDADO -----------------
+
+    private void saveUser(String username, String password, String email) throws Exception {
+        if ("error".equals(username)) {
+            throw new Exception("Nombre de usuario no permitido.");
+        }
+
+        registeredUsers.add(username);
+    }
+
+    // ---------------- MÉTODOS AUXILIARES -----------------
+
+    /**
+     * Devuelve la longitud de una cadena.
+     * Si es null devuelve -1.
+     */
+    public int getStringLength(String text) {
+        if (text == null) {
             return -1;
         }
-        // Uso ineficiente de String
-        String result = "";
-        for (int i = 0; i < s.length(); i++) {
-            result = result + s.charAt(i);
-        }
-        return result.length();
+        return text.length();
     }
 }
